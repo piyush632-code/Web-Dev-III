@@ -1,0 +1,217 @@
+{
+  "info": {
+    "name": "E-Commerce & Inventory Management System - Capstone API Collection",
+    "description": "Comprehensive Postman test collection for 100-mark Capstone Project by Piyush Sharma",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Customer Login (Obtain Tokens)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var data = pm.response.json();",
+                  "if (data.tokens) {",
+                  "    pm.environment.set(\"access_token\", data.tokens.accessToken);",
+                  "    pm.environment.set(\"refresh_token\", data.tokens.refreshToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"piyush@student.com\",\n  \"password\": \"customer123\"\n}"
+            },
+            "url": "http://localhost:5000/api/auth/login"
+          }
+        },
+        {
+          "name": "Seller Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"techseller@ecommerce.com\",\n  \"password\": \"seller123\"\n}"
+            },
+            "url": "http://localhost:5000/api/auth/login"
+          }
+        },
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@ecommerce.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": "http://localhost:5000/api/auth/login"
+          }
+        },
+        {
+          "name": "Refresh Token Rotation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "url": "http://localhost:5000/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Get Current User Profile (Me)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "http://localhost:5000/api/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Products & Catalog",
+      "item": [
+        {
+          "name": "Get Products (Filter, Sort, Pagination)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:5000/api/products?category=electronics&minPrice=1000&sort=-price&page=1&limit=10",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5000",
+              "path": ["api", "products"],
+              "query": [
+                { "key": "category", "value": "electronics" },
+                { "key": "minPrice", "value": "1000" },
+                { "key": "sort", "value": "-price" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Product (Seller / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"4K UltraHD External Monitor 27-inch\",\n  \"sku\": \"TECH-MN-99\",\n  \"description\": \"IPS panel, 99% sRGB color gamut, USB-C 65W power delivery.\",\n  \"price\": 24999,\n  \"quantity\": 10,\n  \"reorderLevel\": 3,\n  \"category\": \"REPLACE_WITH_CATEGORY_ID\"\n}"
+            },
+            "url": "http://localhost:5000/api/products"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Cart & Atomic Checkout",
+      "item": [
+        {
+          "name": "Get Customer Cart",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "http://localhost:5000/api/cart"
+          }
+        },
+        {
+          "name": "Add Item to Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"REPLACE_WITH_PRODUCT_ID\",\n  \"quantity\": 1\n}"
+            },
+            "url": "http://localhost:5000/api/cart/add"
+          }
+        },
+        {
+          "name": "Place Order (Atomic Stock Reservation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{access_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingAddress\": {\n    \"fullName\": \"Piyush Sharma\",\n    \"street\": \"42 Campus Boulevard\",\n    \"city\": \"New Delhi\",\n    \"state\": \"Delhi\",\n    \"postalCode\": \"110001\",\n    \"phone\": \"+91 9876543210\"\n  },\n  \"paymentMethod\": \"simulated_card\"\n}"
+            },
+            "url": "http://localhost:5000/api/orders/checkout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. MongoDB Aggregation Analytics",
+      "item": [
+        {
+          "name": "Pipeline 1: Category Sales & Revenue Breakdown",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "http://localhost:5000/api/reports/categories"
+          }
+        },
+        {
+          "name": "Pipeline 2: Top Selling Products & Inventory Alerts",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "http://localhost:5000/api/reports/top-products"
+          }
+        },
+        {
+          "name": "Platform Executive KPI Overview",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "http://localhost:5000/api/reports/executive"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Security & RBAC Tests (Negative Cases)",
+      "item": [
+        {
+          "name": "Unauthorized Access (Missing Token -> 403)",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:5000/api/orders/my-orders"
+          }
+        },
+        {
+          "name": "Forbidden Role Access (Customer attempting Admin Report -> 403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{customer_token}}" }],
+            "url": "http://localhost:5000/api/reports/categories"
+          }
+        }
+      ]
+    }
+  ]
+}

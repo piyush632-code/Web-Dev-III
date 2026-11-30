@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Megazon | Everyday Essentials</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="brand-mark w-10 h-10 rounded-xl flex items-center justify-center" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M7.5 23V9h2L16 17.5 22.5 9h2v14" stroke="#E8D8B8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M11.5 23h9" stroke="#E8D8B8" stroke-width="1.2" stroke-linecap="round" opacity=".65"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base text-white tracking-tight leading-tight">Megazon</h1>
+          <p class="text-xs text-slate-400 font-medium">Thoughtful finds for everyday living</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="hidden lg:flex items-center gap-1 bg-slate-800/60 p-1 rounded-xl border border-slate-700/60 text-xs">
+        <button onclick="switchTab('catalog')" id="tabBtnCatalog" data-tab="catalog" class="nav-tab px-3 py-1.5 rounded-lg font-semibold bg-indigo-600 text-white">Shop</button>
+        <button onclick="switchTab('cart')" id="tabBtnCart" data-tab="cart" class="nav-tab px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white">Cart (<span id="navCartCount">0</span>)</button>
+        <button onclick="switchTab('seller')" id="tabBtnSeller" data-tab="seller" class="nav-tab px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white">Seller Dashboard</button>
+        <button onclick="switchTab('analytics')" id="tabBtnAnalytics" data-tab="analytics" class="nav-tab px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white">Insights</button>
+        <button onclick="switchTab('auth')" id="tabBtnAuth" data-tab="auth" class="nav-tab px-3 py-1.5 rounded-lg font-semibold text-slate-300 hover:text-white">Account</button>
+      </nav>
+
+      <!-- Auth Pill -->
+      <div class="flex items-center gap-3">
+        <div id="userBadge" class="text-xs bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-slate-500"></span> Not Logged In
+        </div>
+      </div>
+    </div>
+    <nav class="mobile-nav lg:hidden flex items-center gap-1 overflow-x-auto px-3 pb-2 text-xs" aria-label="Mobile navigation">
+      <button onclick="switchTab('catalog')" data-tab="catalog" class="nav-tab px-3 py-2 rounded-lg font-semibold bg-indigo-600 text-white whitespace-nowrap">Shop</button>
+      <button onclick="switchTab('cart')" data-tab="cart" class="nav-tab px-3 py-2 rounded-lg font-semibold text-slate-300 whitespace-nowrap">Cart (<span id="mobileCartCount">0</span>)</button>
+      <button onclick="switchTab('seller')" data-tab="seller" class="nav-tab px-3 py-2 rounded-lg font-semibold text-slate-300 whitespace-nowrap">Seller Dashboard</button>
+      <button onclick="switchTab('analytics')" data-tab="analytics" class="nav-tab px-3 py-2 rounded-lg font-semibold text-slate-300 whitespace-nowrap">Insights</button>
+      <button onclick="switchTab('auth')" data-tab="auth" class="nav-tab px-3 py-2 rounded-lg font-semibold text-slate-300 whitespace-nowrap">Account</button>
+    </nav>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+    <!-- TAB 1: PRODUCT CATALOG -->
+    <section id="viewCatalog" class="space-y-6">
+      <div class="store-hero">
+        <p class="store-eyebrow">Welcome to Megazon</p>
+        <h2>Everyday essentials, thoughtfully chosen.</h2>
+        <p>Explore practical finds for your home, work, and personal style.</p>
+      </div>
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="filterCategory('')" class="cat-pill active px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">All Products</button>
+          <button onclick="filterCategory('electronics')" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Electronics</button>
+          <button onclick="filterCategory('home-living')" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Home & Ergonomics</button>
+          <button onclick="filterCategory('fashion')" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Fashion</button>
+          <button onclick="filterCategory('stationery')" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Stationery</button>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <input type="text" id="searchInput" placeholder="Search products..." onkeyup="handleSearch(event)" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-slate-500 w-full sm:w-64">
+          <button onclick="fetchProducts()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg font-medium">Search</button>
+        </div>
+      </div>
+
+      <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <!-- Products populated via JavaScript -->
+      </div>
+    </section>
+
+    <!-- TAB 2: CART & CHECKOUT -->
+    <section id="viewCart" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-2 space-y-4">
+          <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <span>🛒</span> Your Shopping Cart
+            </h2>
+            <button onclick="clearCart()" class="text-xs text-rose-400 hover:underline">Clear Entire Cart</button>
+          </div>
+
+          <div id="cartItemsContainer" class="space-y-3">
+            <p class="text-sm text-slate-400 italic">Your cart is empty.</p>
+          </div>
+        </div>
+
+        <!-- Checkout Summary Card -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 h-fit space-y-4">
+          <h3 class="font-bold text-base text-white border-b border-slate-800 pb-2">Order Summary</h3>
+          <div class="space-y-2 text-xs">
+            <div class="flex justify-between text-slate-400">
+              <span>Subtotal:</span>
+              <span id="cartSubtotal" class="text-white font-mono font-medium">₹0</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>Shipping & Fulfillment:</span>
+              <span class="text-emerald-400 font-semibold">FREE</span>
+            </div>
+            <div class="flex justify-between text-base font-bold text-white pt-2 border-t border-slate-800">
+              <span>Total Amount:</span>
+              <span id="cartTotal" class="text-indigo-400 font-mono font-bold">₹0</span>
+            </div>
+          </div>
+
+          <form onsubmit="handleCheckout(event)" class="space-y-3 pt-4 border-t border-slate-800 text-xs">
+            <h4 class="font-semibold text-slate-200">Delivery Address</h4>
+            <input type="text" id="shipName" placeholder="Full Name" value="Demo Customer" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+            <input type="text" id="shipStreet" placeholder="Street Address" value="123 Demo Street" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="shipCity" placeholder="City" value="Demo City" required class="bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+              <input type="text" id="shipPostal" placeholder="PIN Code" value="000000" required class="bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+            </div>
+            <input type="text" id="shipPhone" placeholder="Phone" value="0000000000" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white">
+            
+            <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 text-sm transition mt-4">
+              ⚡ Place Order (Atomic Stock Deduction)
+            </button>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 3: SELLER DASHBOARD & LIVE UPDATES -->
+    <section id="viewSeller" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <span>🏬</span> Seller Dashboard & Live Updates
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Review recent orders and inventory notifications as they happen.</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            Live updates active
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Live Alerts Stream -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Recent Store Activity</h3>
+            <div id="liveAlertsBox" class="h-80 overflow-y-auto space-y-2 text-xs font-mono pr-2">
+              <div class="text-slate-500 italic">New order and inventory updates will appear here.</div>
+            </div>
+          </div>
+
+          <!-- Quick Test Actions -->
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Demo accounts</h3>
+            <div class="space-y-2 text-xs text-slate-300">
+              <div class="p-3 bg-slate-900 border border-slate-800 rounded-lg flex justify-between items-center">
+                <div>
+                  <span class="font-bold text-amber-300">Administrator</span>
+                  <p class="text-[11px] text-slate-400">admin@ecommerce.com / admin123</p>
+                </div>
+                <button onclick="quickLogin('admin@ecommerce.com', 'admin123')" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs">Sign in</button>
+              </div>
+              <div class="p-3 bg-slate-900 border border-slate-800 rounded-lg flex justify-between items-center">
+                <div>
+                  <span class="font-bold text-purple-300">Seller</span>
+                  <p class="text-[11px] text-slate-400">techseller@ecommerce.com / seller123</p>
+                </div>
+                <button onclick="quickLogin('techseller@ecommerce.com', 'seller123')" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs">Sign in</button>
+              </div>
+              <div class="p-3 bg-slate-900 border border-slate-800 rounded-lg flex justify-between items-center">
+                <div>
+                  <span class="font-bold text-emerald-300">Customer</span>
+                  <p class="text-[11px] text-slate-400">piyush@student.com / customer123</p>
+                </div>
+                <button onclick="quickLogin('piyush@student.com', 'customer123')" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs">Sign in</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SALES & INVENTORY INSIGHTS -->
+    <section id="viewAnalytics" class="hidden space-y-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
+        <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <span>📊</span> Sales & Inventory Insights
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Track category performance, top products, and stock levels.</p>
+          </div>
+          <button onclick="fetchAnalytics()" class="text-xs px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium transition">
+            Refresh reports
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono" id="kpiStatsContainer">
+          <!-- Executive overview KPIs -->
+        </div>
+
+        <!-- Category sales table -->
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-indigo-400 flex items-center gap-2">
+            <span>📈</span> Sales by Category
+          </h3>
+          <div class="overflow-x-auto border border-slate-800 rounded-xl">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-800/80 text-slate-400 text-[11px] uppercase">
+                <tr>
+                  <th class="p-3">Category Name</th>
+                  <th class="p-3">Total Orders</th>
+                  <th class="p-3">Units Sold</th>
+                  <th class="p-3">Gross Revenue</th>
+                  <th class="p-3">Avg Revenue / Unit</th>
+                </tr>
+              </thead>
+              <tbody id="categoryReportTable" class="divide-y divide-slate-800 bg-slate-950 font-mono">
+                <!-- Data populated via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Top products and low stock -->
+        <div class="space-y-3 pt-4">
+          <h3 class="text-sm font-bold text-emerald-400 flex items-center gap-2">
+            <span>📦</span> Top Products & Low Stock
+          </h3>
+          <div class="overflow-x-auto border border-slate-800 rounded-xl">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-800/80 text-slate-400 text-[11px] uppercase">
+                <tr>
+                  <th class="p-3">Product Title</th>
+                  <th class="p-3">SKU</th>
+                  <th class="p-3">Quantity Sold</th>
+                  <th class="p-3">Revenue Generated</th>
+                  <th class="p-3">Live Stock</th>
+                  <th class="p-3">Inventory Health</th>
+                </tr>
+              </thead>
+              <tbody id="topProductsTable" class="divide-y divide-slate-800 bg-slate-950 font-mono">
+                <!-- Data populated via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 5: ACCOUNT & ACCESS -->
+    <section id="viewAuth" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <h2 class="text-lg font-bold text-white border-b border-slate-800 pb-3">Account sessions</h2>
+          <div class="space-y-2 text-xs">
+            <label class="block text-slate-400">Current session access:</label>
+            <div id="activeAccessTokenDisplay" class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-emerald-400 break-all max-h-24 overflow-y-auto select-all">
+              None
+            </div>
+            <label class="block text-slate-400 pt-2">Session renewal key:</label>
+            <div id="activeRefreshTokenDisplay" class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-indigo-400 break-all max-h-24 overflow-y-auto select-all">
+              None
+            </div>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button onclick="callRefreshTokenApi()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-xs font-semibold">Refresh session</button>
+            <button onclick="logout()" class="px-3 py-1.5 bg-rose-600/30 hover:bg-rose-600/40 text-rose-300 border border-rose-500/40 rounded text-xs font-semibold">Sign out</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <h2 class="text-lg font-bold text-white border-b border-slate-800 pb-3">Account permissions</h2>
+          <p class="text-xs text-slate-300">Available actions depend on your account type.</p>
+          <div class="space-y-2 text-xs">
+            <button onclick="testRbacEndpoint('/api/orders/my-orders')" class="w-full text-left p-2.5 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-lg flex justify-between items-center">
+              <span>View my orders</span>
+              <span class="text-indigo-400 font-mono">Customer</span>
+            </button>
+            <button onclick="testRbacEndpoint('/api/orders/seller/all')" class="w-full text-left p-2.5 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-lg flex justify-between items-center">
+              <span>Manage store orders</span>
+              <span class="text-purple-400 font-mono">Seller or administrator</span>
+            </button>
+            <button onclick="testRbacEndpoint('/api/reports/categories')" class="w-full text-left p-2.5 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-lg flex justify-between items-center">
+              <span>View sales reports</span>
+              <span class="text-amber-400 font-mono">Seller or administrator</span>
+            </button>
+          </div>
+          <pre id="rbacOutput" class="bg-slate-950 border border-slate-800 p-3 rounded-lg text-[11px] font-mono text-slate-400 max-h-32 overflow-auto">Choose an action to check whether the current account has access.</pre>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="customerNameDialog" class="customer-name-backdrop" hidden>
+    <section class="customer-name-dialog" role="dialog" aria-modal="true" aria-labelledby="customerNameTitle">
+      <p class="store-eyebrow">Welcome to Megazon</p>
+      <h2 id="customerNameTitle">What should we call you?</h2>
+      <p class="customer-name-description">Enter your name to personalize your account.</p>
+      <form id="customerNameForm" class="customer-name-form">
+        <label for="customerNameInput">Your name</label>
+        <input id="customerNameInput" name="customerName" type="text" autocomplete="name" maxlength="60" pattern=".*\S.*" title="Enter at least one non-space character." required>
+        <button type="submit" class="bg-indigo-600 text-white">Continue</button>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    let accessToken = localStorage.getItem('capstone_access_token') || '';
+    let refreshToken = localStorage.getItem('capstone_refresh_token') || '';
+    let currentUser = JSON.parse(localStorage.getItem('capstone_user') || 'null');
+    let currentCategory = '';
+    let socket = io();
+
+    // Socket Setup
+    socket.on('connect', () => {
+      socket.emit('join_channel', 'store_activity');
+      if (currentUser?.id) {
+        socket.emit('join_channel', `seller_${currentUser.id}`);
+        socket.emit('join_channel', `customer_${currentUser.id}`);
+      }
+    });
+
+    socket.on('new_order_alert', (data) => {
+      logAlert(`🚨 [NEW ORDER RECEIVED] Order #${data.order._id} for ₹${data.order.totalAmount}`);
+    });
+
+    socket.on('low_stock_alert', (data) => {
+      logAlert(`⚠️ [LOW STOCK WARNING] ${data.title} down to ${data.remainingStock} units!`);
+    });
+
+    socket.on('public_activity', (data) => {
+      logAlert(`📢 [ACTIVITY] ${data.text}`);
+    });
+
+    socket.on('order_status_update', (data) => {
+      logAlert(`📦 [STATUS UPDATE] ${data.message}`);
+    });
+
+    function logAlert(text) {
+      const box = document.getElementById('liveAlertsBox');
+      const item = document.createElement('div');
+      item.className = 'py-1 border-b border-slate-900 text-slate-200';
+      item.innerHTML = `<span class="text-indigo-400 font-semibold">[${new Date().toLocaleTimeString()}]</span> ${text}`;
+      box.prepend(item);
+    }
+
+    function switchTab(tab) {
+      ['catalog', 'cart', 'seller', 'analytics', 'auth'].forEach(t => {
+        document.getElementById(`view${capitalize(t)}`).classList.add('hidden');
+      });
+      document.getElementById(`view${capitalize(tab)}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(button => {
+        const active = button.dataset.tab === tab;
+        button.setAttribute('aria-current', active ? 'page' : 'false');
+        button.classList.toggle('bg-indigo-600', active);
+        button.classList.toggle('text-white', active);
+        button.classList.toggle('text-slate-300', !active);
+        button.classList.toggle('hover:text-white', !active);
+      });
+
+      if (tab === 'cart') fetchCart();
+      if (tab === 'analytics') fetchAnalytics();
+    }
+
+    function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+    localStorage.removeItem('capstone_accent_color');
+
+    let toastTimer;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast toast-${type} is-visible`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2800);
+    }
+
+    function getProductImage(product) {
+      if (product.sku === 'HOME-CH-12' || product.title === 'Ergonomic Mesh Executive Chair') {
+        return '/executive-chair.svg';
+      }
+      return product.imageUrl || '/product-placeholder.svg';
+    }
+
+    function requestCustomerName() {
+      const dialog = document.getElementById('customerNameDialog');
+      const form = document.getElementById('customerNameForm');
+      const input = document.getElementById('customerNameInput');
+      const previousFocus = document.activeElement;
+
+      input.value = '';
+      dialog.hidden = false;
+      input.focus();
+
+      return new Promise((resolve) => {
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          const name = input.value.trim();
+          if (!name) return;
+
+          dialog.hidden = true;
+          if (previousFocus instanceof HTMLElement) previousFocus.focus();
+          resolve(name);
+        }, { once: true });
+      });
+    }
+
+    async function quickLogin(email, password) {
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          accessToken = data.tokens.accessToken;
+          refreshToken = data.tokens.refreshToken;
+          currentUser = data.user;
+          if (currentUser.role === 'customer') {
+            currentUser.displayName = await requestCustomerName();
+          }
+          localStorage.setItem('capstone_access_token', accessToken);
+          localStorage.setItem('capstone_refresh_token', refreshToken);
+          localStorage.setItem('capstone_user', JSON.stringify(currentUser));
+          updateUserBadge();
+        } else {
+          alert(data.message || 'Login failed');
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function updateUserBadge() {
+      const b = document.getElementById('userBadge');
+      const accDisplay = document.getElementById('activeAccessTokenDisplay');
+      const refDisplay = document.getElementById('activeRefreshTokenDisplay');
+
+      if (currentUser && accessToken) {
+        const displayName = (currentUser.displayName || currentUser.name).replace(/\s*\((?:customer|seller|admin)\)$/i, '');
+        const displayRole = currentUser.role.charAt(0).toUpperCase() + currentUser.role.slice(1);
+        const status = document.createElement('span');
+        status.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        const name = document.createElement('strong');
+        name.className = 'text-white';
+        name.textContent = displayName;
+        const role = document.createElement('span');
+        role.className = 'user-role-badge text-[10px] px-1.5 py-0.5 rounded';
+        role.textContent = displayRole;
+        b.replaceChildren(status, document.createTextNode(' '), name, document.createTextNode(' '), role);
+        if (accDisplay) accDisplay.innerText = accessToken;
+        if (refDisplay) refDisplay.innerText = refreshToken;
+      } else {
+        b.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-500"></span> Not Logged In`;
+        if (accDisplay) accDisplay.innerText = 'None';
+        if (refDisplay) refDisplay.innerText = 'None';
+      }
+    }
+
+    function logout() {
+      accessToken = '';
+      refreshToken = '';
+      currentUser = null;
+      localStorage.clear();
+      updateUserBadge();
+      alert('Logged out.');
+    }
+
+    async function fetchProducts() {
+      try {
+        const q = document.getElementById('searchInput').value.trim();
+        let url = `/api/products?`;
+        if (currentCategory) url += `category=${currentCategory}&`;
+        if (q) url += `search=${encodeURIComponent(q)}&`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+        const grid = document.getElementById('productsGrid');
+
+        if (data.products && data.products.length > 0) {
+          grid.innerHTML = data.products.map(p => `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-slate-700 transition flex flex-col group">
+              <div class="h-44 w-full bg-slate-950 overflow-hidden relative">
+                <img src="${getProductImage(p)}" onerror="this.onerror=null;this.src='/product-placeholder.svg'" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                <span class="absolute top-2 right-2 text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900/80 text-slate-300 backdrop-blur border border-slate-700">${p.sku}</span>
+              </div>
+              <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
+                <div>
+                  <span class="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider">${p.category?.name || 'General'}</span>
+                  <h3 class="font-bold text-white text-sm mt-0.5 line-clamp-1">${p.title}</h3>
+                  <p class="text-xs text-slate-400 mt-1 line-clamp-2">${p.description}</p>
+                </div>
+                <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between">
+                  <div>
+                    <span class="text-xs text-slate-500">Price</span>
+                    <p class="text-base font-extrabold text-white font-mono">₹${p.price.toLocaleString()}</p>
+                  </div>
+                  <div>
+                    <span class="text-[10px] ${p.quantity <= p.reorderLevel ? 'text-amber-400 font-bold' : 'text-slate-400'}">${p.quantity} in stock</span>
+                    <button onclick="addToCart('${p._id}', this)" class="mt-1 block px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                      + Add to Cart
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          grid.innerHTML = '<p class="text-xs text-slate-400 col-span-4 italic">No products found matching criteria.</p>';
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function filterCategory(slug) {
+      currentCategory = slug;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.className = 'cat-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+      event.target.className = 'cat-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white';
+      fetchProducts();
+    }
+
+    function handleSearch(e) {
+      if (e.key === 'Enter') fetchProducts();
+    }
+
+    async function addToCart(productId, button) {
+      if (!accessToken) {
+        showToast('Please log in before adding items to your cart.', 'error');
+        return;
+      }
+      const originalLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Adding...';
+      try {
+        const res = await fetch('/api/cart/add', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ productId, quantity: 1 }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast('Item added to your cart.');
+          fetchCart();
+        } else {
+          showToast(data.message || 'Could not add to cart.', 'error');
+        }
+      } catch (err) {
+        showToast(err.message || 'Could not connect to the store.', 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
+    }
+
+    async function fetchCart() {
+      if (!accessToken) return;
+      try {
+        const res = await fetch('/api/cart', {
+          headers: { 'Authorization': `Bearer ${accessToken}` }
+        });
+        const data = await res.json();
+        document.getElementById('navCartCount').innerText = data.itemsCount || 0;
+        document.getElementById('mobileCartCount').innerText = data.itemsCount || 0;
+        document.getElementById('cartSubtotal').innerText = `₹${(data.totalAmount || 0).toLocaleString()}`;
+        document.getElementById('cartTotal').innerText = `₹${(data.totalAmount || 0).toLocaleString()}`;
+
+        const c = document.getElementById('cartItemsContainer');
+        if (data.items && data.items.length > 0) {
+          c.innerHTML = data.items.map(item => `
+            <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <img src="${getProductImage(item)}" onerror="this.onerror=null;this.src='/product-placeholder.svg'" alt="${item.title}" class="w-12 h-12 rounded object-cover">
+                <div>
+                  <h4 class="font-bold text-white text-xs">${item.title}</h4>
+                  <p class="text-[11px] text-slate-400 font-mono">₹${item.price} × ${item.quantity} = <strong>₹${item.subtotal}</strong></p>
+                </div>
+              </div>
+              <button onclick="removeCartItem('${item.productId}')" class="text-xs text-rose-400 hover:text-rose-300">Remove</button>
+            </div>
+          `).join('');
+        } else {
+          c.innerHTML = '<p class="text-xs text-slate-400 italic">Shopping cart is empty.</p>';
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function removeCartItem(productId) {
+      await fetch(`/api/cart/item/${productId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      });
+      fetchCart();
+    }
+
+    async function clearCart() {
+      await fetch('/api/cart/clear', {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      });
+      fetchCart();
+    }
+
+    async function handleCheckout(e) {
+      e.preventDefault();
+      if (!accessToken) {
+        alert('Please login as a Customer to place order!');
+        return;
+      }
+      const shippingAddress = {
+        fullName: document.getElementById('shipName').value,
+        street: document.getElementById('shipStreet').value,
+        city: document.getElementById('shipCity').value,
+        state: 'Demo State',
+        postalCode: document.getElementById('shipPostal').value,
+        phone: document.getElementById('shipPhone').value,
+      };
+
+      try {
+        const res = await fetch('/api/orders/checkout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ shippingAddress }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          alert(`🎉 Order #${data.order._id} Placed Successfully!\nTotal: ₹${data.order.totalAmount}\nStock deducted atomically!`);
+          fetchCart();
+          fetchProducts();
+          switchTab('seller');
+        } else {
+          alert(data.message || 'Checkout failed');
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function fetchAnalytics() {
+      try {
+        const headers = accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {};
+        const [resCat, resTop, resExec] = await Promise.all([
+          fetch('/api/reports/categories', { headers }),
+          fetch('/api/reports/top-products', { headers }),
+          fetch('/api/reports/executive', { headers }),
+        ]);
+
+        const [catData, topData, execData] = await Promise.all([
+          resCat.json(), resTop.json(), resExec.json()
+        ]);
+
+        if (execData.overview) {
+          const kpi = document.getElementById('kpiStatsContainer');
+          kpi.innerHTML = `
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+              <span class="text-slate-400">Total Gross Revenue</span>
+              <p class="text-lg font-bold text-emerald-400 mt-1">₹${(execData.overview.totalGrossRevenue || 0).toLocaleString()}</p>
+            </div>
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+              <span class="text-slate-400">Total Completed Orders</span>
+              <p class="text-lg font-bold text-indigo-400 mt-1">${execData.overview.totalOrders || 0}</p>
+            </div>
+            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+              <span class="text-slate-400">Critical Low-Stock Items</span>
+              <p class="text-lg font-bold text-rose-400 mt-1">${execData.criticalLowStockProducts || 0}</p>
+            </div>
+          `;
+        }
+
+        if (catData.data) {
+          const table = document.getElementById('categoryReportTable');
+          table.innerHTML = catData.data.map(c => `
+            <tr>
+              <td class="p-3 font-semibold text-white">${c.category}</td>
+              <td class="p-3">${c.totalOrdersCount}</td>
+              <td class="p-3">${c.totalUnitsSold}</td>
+              <td class="p-3 text-emerald-400 font-bold">₹${c.totalRevenue.toLocaleString()}</td>
+              <td class="p-3 text-slate-400">₹${c.averageRevenuePerUnit}</td>
+            </tr>
+          `).join('');
+        }
+
+        if (topData.data) {
+          const table = document.getElementById('topProductsTable');
+          table.innerHTML = topData.data.map(p => `
+            <tr>
+              <td class="p-3 font-semibold text-white">${p.productTitle}</td>
+              <td class="p-3 text-indigo-400">${p.sku}</td>
+              <td class="p-3 font-bold">${p.totalQuantitySold}</td>
+              <td class="p-3 text-emerald-400 font-bold">₹${p.totalRevenueGenerated.toLocaleString()}</td>
+              <td class="p-3">${p.currentStock}</td>
+              <td class="p-3">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.stockStatus === 'CRITICAL_LOW_STOCK' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'}">
+                  ${p.stockStatus}
+                </span>
+              </td>
+            </tr>
+          `).join('');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function callRefreshTokenApi() {
+      if (!refreshToken) {
+        alert('No refresh token present. Login first.');
+        return;
+      }
+      try {
+        const res = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          accessToken = data.tokens.accessToken;
+          refreshToken = data.tokens.refreshToken;
+          localStorage.setItem('capstone_access_token', accessToken);
+          localStorage.setItem('capstone_refresh_token', refreshToken);
+          updateUserBadge();
+          alert('Token rotation successful! New Access & Refresh tokens generated.');
+        } else {
+          alert(`Refresh failed: ${data.message}`);
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function testRbacEndpoint(endpoint) {
+      const output = document.getElementById('rbacOutput');
+      try {
+        const headers = accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {};
+        const res = await fetch(endpoint, { headers });
+        const data = await res.json();
+        output.innerText = `[${res.status} ${res.statusText}] ${endpoint}\n` + JSON.stringify(data, null, 2);
+      } catch (err) {
+        output.innerText = err.message;
+      }
+    }
+
+    // Default initialization
+    if (!currentUser) {
+      quickLogin('piyush@student.com', 'customer123');
+    } else if (currentUser.role === 'customer') {
+      requestCustomerName().then((name) => {
+        currentUser.displayName = name;
+        localStorage.setItem('capstone_user', JSON.stringify(currentUser));
+        updateUserBadge();
+      });
+    } else {
+      updateUserBadge();
+    }
+    fetchProducts();
+    fetchCart();
+  </script>
+</body>
+</html>
