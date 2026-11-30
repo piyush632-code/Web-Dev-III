@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Connect & Communication Platform - Piyush Sharma</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen antialiased">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-indigo-500/20 text-lg">
+          🔒
+        </div>
+        <div>
+          <h1 class="font-bold text-lg text-white leading-tight">SecureConnect</h1>
+          <p class="text-xs text-indigo-400 font-medium">JWT • bcrypt • RBAC • Notes API • Socket.IO</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div id="authStatus" class="text-xs text-slate-400 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> Not Authenticated
+        </div>
+        <button id="logoutBtn" onclick="logout()" class="hidden px-3 py-1.5 text-xs font-semibold bg-rose-600/20 text-rose-300 hover:bg-rose-600/30 border border-rose-500/30 rounded-lg transition">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    
+    <!-- Top banner with student info -->
+    <div class="bg-gradient-to-r from-indigo-900/40 via-purple-900/30 to-slate-900 border border-indigo-500/30 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div>
+        <span class="inline-block px-3 py-1 bg-indigo-500/20 border border-indigo-400/30 rounded-full text-indigo-300 text-xs font-semibold uppercase tracking-wider mb-2">Web Dev III • Lab 4 Practical</span>
+        <h2 class="text-2xl font-bold text-white">Secure Connect and Communication Platform</h2>
+        <p class="text-sm text-slate-400 mt-1">Student: <strong class="text-slate-200">Piyush Sharma</strong> | Unit 4 Practical Implementation</p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Node.js + Express</span>
+        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">JWT + bcrypt</span>
+        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Socket.IO Chat</span>
+        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">EventEmitter</span>
+      </div>
+    </div>
+
+    <!-- 2 Column Section: Left = Auth & Notes, Right = Socket.IO Chat -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      
+      <!-- LEFT COLUMN: Auth & Notes -->
+      <div class="space-y-6">
+        
+        <!-- Auth Card -->
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6 shadow-lg">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+            <h3 class="font-semibold text-white flex items-center gap-2">
+              <span>🔑</span> Authentication (Signup / Login)
+            </h3>
+            <div class="flex gap-2 text-xs">
+              <button onclick="toggleAuthMode('login')" id="btnTabLogin" class="px-3 py-1 rounded-lg bg-indigo-600 text-white font-medium">Login</button>
+              <button onclick="toggleAuthMode('signup')" id="btnTabSignup" class="px-3 py-1 rounded-lg bg-slate-700 text-slate-300 font-medium">Signup</button>
+            </div>
+          </div>
+
+          <!-- Auth Form -->
+          <form id="authForm" onsubmit="handleAuth(event)" class="space-y-3">
+            <div id="usernameField" class="hidden">
+              <label class="block text-xs text-slate-400 mb-1">Username</label>
+              <input type="text" id="authUsername" placeholder="e.g. victor" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Email Address</label>
+              <input type="email" id="authEmail" value="victor@example.com" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Password</label>
+              <input type="password" id="authPassword" value="123456" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div id="roleField" class="hidden">
+              <label class="block text-xs text-slate-400 mb-1">Role</label>
+              <select id="authRole" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <option value="user">User</option>
+                <option value="admin">Admin (RBAC Demo)</option>
+              </select>
+            </div>
+            <button type="submit" id="authSubmitBtn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 rounded-lg text-sm transition">
+              Log In
+            </button>
+          </form>
+
+          <!-- Current Token Display -->
+          <div class="mt-4 pt-4 border-t border-slate-700">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+              <span>Active JWT Token:</span>
+              <button onclick="clearToken()" class="text-rose-400 hover:underline">Clear (Simulate 403)</button>
+            </div>
+            <div id="tokenDisplay" class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-[11px] font-mono break-all text-slate-400 select-all max-h-20 overflow-y-auto">
+              No token stored
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes Card -->
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6 shadow-lg">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+            <h3 class="font-semibold text-white flex items-center gap-2">
+              <span>📝</span> Protected Notes API
+            </h3>
+            <button onclick="fetchNotes()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-1 rounded-lg transition">
+              🔄 Refresh Notes
+            </button>
+          </div>
+
+          <!-- Add Note Form -->
+          <form onsubmit="handleCreateNote(event)" class="space-y-3 mb-6 bg-slate-900/60 p-4 rounded-xl border border-slate-750">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Note Title</label>
+              <input type="text" id="noteTitle" placeholder="e.g. My First Note" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Content</label>
+              <textarea id="noteContent" rows="2" placeholder="This is my first note of web dev -III" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 rounded-lg text-sm transition">
+              + Save Note (Requires JWT)
+            </button>
+          </form>
+
+          <!-- Notes List -->
+          <div id="notesContainer" class="space-y-3 max-h-72 overflow-y-auto pr-1">
+            <p class="text-xs text-slate-400 italic">Click "Refresh Notes" or Log in to view your protected notes.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Real-Time Socket.IO Chat & Event Logs -->
+      <div class="space-y-6">
+        
+        <!-- Real-Time Chat Card -->
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6 shadow-lg flex flex-col">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h3 class="font-semibold text-white">Real-Time Chat (Socket.IO)</h3>
+            </div>
+            <span class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-mono">
+              Room: general
+            </span>
+          </div>
+
+          <!-- Chat User Selector -->
+          <div class="flex items-center gap-2 mb-3 bg-slate-900/60 p-2.5 rounded-xl border border-slate-750 text-xs">
+            <span class="text-slate-400">Sender Name:</span>
+            <input type="text" id="chatSender" value="Aditi" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white text-xs w-32 focus:outline-none focus:border-indigo-500">
+            <div class="flex gap-1 ml-auto">
+              <button type="button" onclick="setChatSender('Aditi')" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[11px]">Aditi</button>
+              <button type="button" onclick="setChatSender('Rohan')" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[11px]">Rohan</button>
+              <button type="button" onclick="setChatSender('Piyush')" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[11px]">Piyush</button>
+            </div>
+          </div>
+
+          <!-- Chat Messages Box -->
+          <div id="chatMessages" class="chat-box bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2 mb-3 text-xs font-mono">
+            <div class="text-slate-500 italic">-- Connected to Socket.IO room [general] --</div>
+          </div>
+
+          <!-- Message Input Form -->
+          <form onsubmit="handleSendChat(event)" class="flex gap-2">
+            <input type="text" id="chatInput" placeholder="Type a message (e.g. Hey team, backend is ready 🚀)..." required class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg text-sm font-semibold transition">
+              Send
+            </button>
+          </form>
+        </div>
+
+        <!-- System Architecture & RBAC Card -->
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-6 shadow-lg">
+          <h3 class="font-semibold text-white flex items-center gap-2 border-b border-slate-700 pb-3 mb-4">
+            <span>🛡️</span> Role-Based Access Control (RBAC) & Endpoints
+          </h3>
+          <div class="space-y-3 text-xs text-slate-300">
+            <p>Test admin privileges by logging in with <code class="text-amber-300">admin@example.com / admin123</code> or calling the admin route:</p>
+            <div class="flex gap-2">
+              <button onclick="testAdminRoute()" class="bg-purple-600/30 hover:bg-purple-600/40 border border-purple-500/50 text-purple-200 px-3 py-1.5 rounded-lg transition font-medium">
+                Test GET /api/admin/users
+              </button>
+              <button onclick="testUnauthorizedNotes()" class="bg-rose-600/30 hover:bg-rose-600/40 border border-rose-500/50 text-rose-200 px-3 py-1.5 rounded-lg transition font-medium">
+                Test GET /api/notes without token (403 Test)
+              </button>
+            </div>
+            <pre id="adminOutput" class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-[11px] font-mono text-slate-400 overflow-x-auto max-h-32">Ready to test...</pre>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    let token = localStorage.getItem('secure_platform_token') || '';
+    let currentUser = null;
+    let authMode = 'login';
+
+    const socket = io();
+
+    // Socket Connection
+    socket.on('connect', () => {
+      socket.emit('join_room', { room: 'general', username: document.getElementById('chatSender').value });
+    });
+
+    socket.on('receive_message', (data) => {
+      const box = document.getElementById('chatMessages');
+      const msgElem = document.createElement('div');
+      msgElem.className = 'py-1 border-b border-slate-900';
+      msgElem.innerHTML = `<span class="text-indigo-400 font-bold">[${data.room}]</span> <span class="text-emerald-400 font-semibold">${data.sender}:</span> <span class="text-slate-200">${data.message}</span>`;
+      box.appendChild(msgElem);
+      box.scrollTop = box.scrollHeight;
+    });
+
+    function setChatSender(name) {
+      document.getElementById('chatSender').value = name;
+    }
+
+    function handleSendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('chatInput');
+      const message = input.value.trim();
+      const sender = document.getElementById('chatSender').value.trim() || 'Piyush';
+      if (!message) return;
+
+      socket.emit('send_message', {
+        room: 'general',
+        sender,
+        message,
+      });
+
+      input.value = '';
+    }
+
+    function updateAuthUI() {
+      const tokenDisplay = document.getElementById('tokenDisplay');
+      const authStatus = document.getElementById('authStatus');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      if (token) {
+        tokenDisplay.innerText = token;
+        tokenDisplay.className = 'bg-slate-950 p-2.5 rounded-lg border border-emerald-500/40 text-[11px] font-mono break-all text-emerald-400 select-all max-h-20 overflow-y-auto';
+        authStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Authenticated';
+        logoutBtn.classList.remove('hidden');
+      } else {
+        tokenDisplay.innerText = 'No token stored (Requests will trigger 403 Forbidden)';
+        tokenDisplay.className = 'bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-[11px] font-mono break-all text-slate-400 select-all max-h-20 overflow-y-auto';
+        authStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Not Authenticated';
+        logoutBtn.classList.add('hidden');
+      }
+    }
+
+    function toggleAuthMode(mode) {
+      authMode = mode;
+      const btnTabLogin = document.getElementById('btnTabLogin');
+      const btnTabSignup = document.getElementById('btnTabSignup');
+      const usernameField = document.getElementById('usernameField');
+      const roleField = document.getElementById('roleField');
+      const authSubmitBtn = document.getElementById('authSubmitBtn');
+
+      if (mode === 'signup') {
+        btnTabSignup.className = 'px-3 py-1 rounded-lg bg-indigo-600 text-white font-medium';
+        btnTabLogin.className = 'px-3 py-1 rounded-lg bg-slate-700 text-slate-300 font-medium';
+        usernameField.classList.remove('hidden');
+        roleField.classList.remove('hidden');
+        authSubmitBtn.innerText = 'Sign Up';
+      } else {
+        btnTabLogin.className = 'px-3 py-1 rounded-lg bg-indigo-600 text-white font-medium';
+        btnTabSignup.className = 'px-3 py-1 rounded-lg bg-slate-700 text-slate-300 font-medium';
+        usernameField.classList.add('hidden');
+        roleField.classList.add('hidden');
+        authSubmitBtn.innerText = 'Log In';
+      }
+    }
+
+    async function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value;
+      const password = document.getElementById('authPassword').value;
+      const username = document.getElementById('authUsername').value;
+      const role = document.getElementById('authRole').value;
+
+      try {
+        if (authMode === 'signup') {
+          const res = await fetch('/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, email, password, role }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            alert(`User registered successfully! Now logging in...`);
+            toggleAuthMode('login');
+            return handleAuth(e);
+          } else {
+            alert(data.message || 'Signup failed');
+          }
+        } else {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+          const data = await res.json();
+          if (res.ok && data.token) {
+            token = data.token;
+            localStorage.setItem('secure_platform_token', token);
+            updateAuthUI();
+            fetchNotes();
+          } else {
+            alert(data.message || 'Login failed');
+          }
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    function clearToken() {
+      token = '';
+      localStorage.removeItem('secure_platform_token');
+      updateAuthUI();
+      document.getElementById('notesContainer').innerHTML = '<p class="text-xs text-rose-400">Token cleared. Next request will simulate 403 Forbidden.</p>';
+    }
+
+    function logout() {
+      clearToken();
+    }
+
+    async function fetchNotes() {
+      const container = document.getElementById('notesContainer');
+      try {
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch('/api/notes', { headers });
+        const data = await res.json();
+
+        if (!res.ok) {
+          container.innerHTML = `<div class="p-3 rounded-lg bg-rose-950/60 border border-rose-800 text-xs text-rose-300">
+            <strong>Status: ${res.status}</strong>: ${data.message || 'Unauthorized'}
+          </div>`;
+          return;
+        }
+
+        if (Array.isArray(data) && data.length > 0) {
+          container.innerHTML = data.map(n => `
+            <div class="bg-slate-900 border border-slate-700/80 p-3 rounded-xl flex items-start justify-between">
+              <div>
+                <h4 class="font-semibold text-white text-sm">${n.title}</h4>
+                <p class="text-xs text-slate-300 mt-0.5">${n.content}</p>
+                <span class="text-[10px] text-slate-500 font-mono mt-1 block">ID: ${n._id} • ${new Date(n.createdAt).toLocaleTimeString()}</span>
+              </div>
+              <button onclick="deleteNote('${n._id}')" class="text-xs text-rose-400 hover:text-rose-300 ml-2">Delete</button>
+            </div>
+          `).join('');
+        } else {
+          container.innerHTML = '<p class="text-xs text-slate-400 italic">No notes found for this user. Create one above!</p>';
+        }
+      } catch (err) {
+        container.innerHTML = `<p class="text-xs text-rose-400">Error: ${err.message}</p>`;
+      }
+    }
+
+    async function handleCreateNote(e) {
+      e.preventDefault();
+      const title = document.getElementById('noteTitle').value;
+      const content = document.getElementById('noteContent').value;
+
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch('/api/notes', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ title, content }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          document.getElementById('noteTitle').value = '';
+          document.getElementById('noteContent').value = '';
+          fetchNotes();
+        } else {
+          alert(`Failed to save note: ${data.message}`);
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function deleteNote(id) {
+      try {
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch(`/api/notes/${id}`, {
+          method: 'DELETE',
+          headers,
+        });
+        if (res.ok) {
+          fetchNotes();
+        } else {
+          const data = await res.json();
+          alert(data.message || 'Delete failed');
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function testAdminRoute() {
+      const output = document.getElementById('adminOutput');
+      try {
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch('/api/admin/users', { headers });
+        const data = await res.json();
+        output.innerText = `Status ${res.status}:\n` + JSON.stringify(data, null, 2);
+      } catch (err) {
+        output.innerText = err.message;
+      }
+    }
+
+    async function testUnauthorizedNotes() {
+      const output = document.getElementById('adminOutput');
+      try {
+        const res = await fetch('/api/notes'); // Without Authorization header
+        const data = await res.json();
+        output.innerText = `Status ${res.status} (Expected 403):\n` + JSON.stringify(data, null, 2);
+      } catch (err) {
+        output.innerText = err.message;
+      }
+    }
+
+    updateAuthUI();
+    if (token) fetchNotes();
+  </script>
+</body>
+</html>
