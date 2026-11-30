@@ -1,0 +1,19 @@
+{
+  "name": "inventory-data-management-system",
+  "version": "1.0.0",
+  "description": "Web Dev III - Assignment 3 / Lab Practical - Inventory and Data Management System",
+  "author": "Piyush Sharma (2501201009)",
+  "license": "ISC",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mongoose": "^8.5.0",
+    "mongodb-memory-server": "^11.3.0"
+  }
+}

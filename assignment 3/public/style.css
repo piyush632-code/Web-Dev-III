@@ -1,0 +1,56 @@
+/* ==========================================================
+   Inventory & Data Management System - Custom Stylesheet
+   Location: public/style.css
+   Author: Piyush Sharma
+   ========================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --bg-color: #ffffff;
+  --text-color: #0f172a;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-color) !important;
+  color: var(--text-color);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Smooth Table Row Transitions */
+tbody tr {
+  transition: background-color 0.15s ease-in-out;
+}
+
+/* Modal Fade Animation */
+.modal-backdrop {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Monospace SKU Code Badges */
+.sku-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.05em;
+}
